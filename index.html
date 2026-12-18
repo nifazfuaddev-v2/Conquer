@@ -156,14 +156,12 @@ h2 { font-size: 40px; letter-spacing: 1px; color: var(--gold); text-shadow: 0 3p
       <button class="btn" id="b-play">PLAY</button>
       <div class="row"><button class="btn alt" id="b-shop">SHOP</button><button class="btn alt" id="b-codex">CODEX</button><button class="btn alt" id="b-stats">STATS</button></div>
       <p class="coinline" id="t-coins"></p>
-      <p class="small ctrl" style="color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.7)">WASD to move, mouse to aim. Esc pauses, C opens the codex.</p>
+      <p class="small ctrl" style="color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.7)">WASD to move, mouse to aim, SPACE for your ultimate. Esc pauses, C opens the codex.</p>
     </section>
 
     <section id="s-select" class="screen dim">
       <h2>CHOOSE YOUR HERO</h2>
       <div class="cards" id="cards"></div>
-      <div class="seg" id="diff" role="group" aria-label="Difficulty"></div>
-      <p class="small" id="diffdesc"></p>
       <div class="row">
         <button class="btn alt" id="b-back">BACK</button>
         <button class="btn" id="b-start">START RUN</button>
@@ -395,6 +393,8 @@ function heroFrame(id, step, atk) {
   const [fn, w, h, xo, yb] = HERO[id];
   return (HF[key] = paint(w, h, 2, P => fn(P, step, atk), false, xo, yb));
 }
+const HFR = new Map();
+function heroRed(c) { let w = HFR.get(c); if (!w) { w = whiteOf(c); const g = w.getContext('2d'); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#ff2a2a'; g.fillRect(0, 0, w.width, w.height); HFR.set(c, w); } return w; }
 function heroWhite(c) { let w = HFW.get(c); if (!w) { w = whiteOf(c); HFW.set(c, w); } return w; }
 SPR.knight = heroFrame('knight', 0, 0); SPR.mage = heroFrame('mage', 0, 0); SPR.archer = heroFrame('archer', 0, 0);
 
@@ -646,6 +646,9 @@ ICON.trap = mkIcon(P => {
   P.tri(3, 4, 4, 6, '#e8f0ff'); P.tri(6, 2, 4, 8, '#e8f0ff'); P.tri(10, 2, 4, 8, '#e8f0ff'); P.tri(13, 4, 4, 6, '#e8f0ff');
   P.px(8, 12, '#ff6b6b');
 });
+ICON.ult_knight = mkIcon(P => { P.e(8, 8, 7.4, 7.4, '#ff9a3c'); P.e(8, 8, 5.8, 5.8, '#2b1c00'); P.e(8, 8, 4.6, 4.6, '#ffd9a0'); P.e(8, 8, 3, 3, '#ff9a3c'); P.e(8, 8, 1.6, 1.6, '#fff4d0'); });
+ICON.ult_mage = mkIcon(P => { P.r(7, 0, 2, 16, '#c58bff'); P.r(0, 7, 16, 2, '#c58bff'); P.e(8, 8, 4.5, 4.5, '#9b5de5'); P.e(8, 8, 3, 3, '#ead6ff'); P.px(3, 3, '#e4ccff'); P.px(12, 3, '#e4ccff'); P.px(3, 12, '#e4ccff'); P.px(12, 12, '#e4ccff'); });
+ICON.ult_archer = mkIcon(P => { for (const y of [3, 8, 13]) { P.r(2, y, 10, 1, '#c9a26a'); P.r(2, y - 1, 2, 3, '#ff6b6b'); P.r(12, y - 1, 1, 3, '#eaf2ff'); P.r(13, y, 2, 1, '#eaf2ff'); } P.px(7, 5, '#9be88a'); P.px(7, 10, '#9be88a'); });
 ICON.ironwill = mkIcon(P => {
   P.e(8, 8, 6, 6.5, '#b9c6da'); P.r(2, 8, 12, 6, '#b9c6da'); P.r(2, 8, 12, 1, '#7d8ea8'); P.r(4, 9, 8, 2, '#10202e'); P.r(7, 9, 2, 5, '#10202e');
   P.r(7, 0, 2, 4, '#e8453c'); P.r(7, 1, 1, 3, '#ff8a7a'); P.r(4, 3, 3, 1, '#eef4ff');
@@ -985,10 +988,13 @@ const CHARS = {
   mage: { id: 'mage', name: 'Mage', role: 'Hits harder than anyone. Very fragile.', hp: 80, spd: 98, dmg: 1.35, inv: .6, weapon: 'orb', pool: ['orb', 'thunder', 'frost', 'potion', 'meteor', 'beam'], perks: ['overload', 'siphon', 'phase'], stats: { hp: 2, dmg: 5, spd: 3 } },
   archer: { id: 'archer', name: 'Archer', role: 'Fastest and hardest to catch. Light damage.', hp: 100, spd: 130, dmg: 1.0, inv: .8, weapon: 'arrow', pool: ['arrow', 'dagger', 'rang', 'leaf', 'rain', 'trap'], perks: ['eagle', 'fleet', 'lucky'], stats: { hp: 3, dmg: 3, spd: 5 } }
 };
+const ULTS = {
+  knight: { name: 'Titan Slam', cd: 45, start: 25, desc: 'A huge shockwave that hammers and stuns everything nearby, clears enemy shots and shields you briefly.', col: '255,179,107' },
+  mage: { name: 'Starfall', cd: 50, start: 30, desc: 'Calls a barrage of meteors down on the enemies around you for three seconds.', col: '197,139,255' },
+  archer: { name: 'Arrow Storm', cd: 45, start: 25, desc: 'Unleashes a spinning storm of piercing arrows in every direction for three seconds.', col: '150,235,120' }
+};
 const DIFFS = {
-  easy: { id: 'easy', name: 'EASY', hp: .75, dmg: .7, spawn: .8, cap: 200, desc: 'Fewer, weaker enemies. A good place to learn the weapons.' },
   normal: { id: 'normal', name: 'NORMAL', hp: 1, dmg: 1, spawn: 1, cap: 260, desc: 'The intended challenge. Meta upgrades help a lot.' },
-  hard: { id: 'hard', name: 'HARD', hp: 1.4, dmg: 1.3, spawn: 1.3, cap: 320, desc: 'More enemies, tougher and meaner. Bring upgrades.' }
 };
 const ENEMY = {
   slime: { hp: 16, spd: 42, dmg: 6, r: 12, xp: 1 },
@@ -1225,6 +1231,7 @@ function startRun(charId, diffId) {
   R = { ch, df, t: 0, kills: 0, dmg: 0, level: 1, xp: 0, xpNeed: xpFor(1), pending: 0, x: 0, y: 0, hp: mhp, maxHp: mhp, inv: 0, face: 1, walk: 0, hitFlash: 0, aim: { x: 1, y: 0 },
     weapons: [{ id: ch.weapon, lvl: 1, cd: .4, ang: 0 }], passives: {}, perks: {}, haz: [], ghosts: [], enemies: [], proj: [], ep: [], zones: [], gems: [], pick: [], fx: [], nums: [], acc: 0, eid: 0, opts: [],
     events: buildEvents(), evi: 0, boss: null, banner: null, revive: Save.up('rev'), banked: false, bk: {}, coins: 0, atkT: 0, afc: 1 };
+  R.ult = { cd: ULTS[charId].start, max: ULTS[charId].cd, act: null, was: false };
   shake = 0;
 }
 
@@ -1293,13 +1300,59 @@ function win() {
   $('w-lines').innerHTML = line('Hero', R.ch.name) + line('Difficulty', R.df.name) + line('Time', fmtTime(R.t)) + line('Enemies defeated', R.kills) + line('Level reached', R.level) + line('Damage dealt', Math.round(R.dmg).toLocaleString()) + coinLines(cn);
   show('win');
 }
+function castUlt() {
+  if (!R || G.state !== 'play' || !R.ult || R.ult.cd > 0 || R.ult.act) return;
+  const id = R.ch.id, U = ULTS[id]; R.ult.cd = R.ult.max; R.ult.was = false;
+  R.uf = .3; R.ufc = U.col; if (!reduceMotion) shake = Math.max(shake, 14);
+  R.nums.push({ x: R.x, y: R.y - 46, t: 1.3, v: U.name.toUpperCase() + '!', c: '#ffe36a' });
+  if (id === 'knight') {
+    const dm = (150 + R.level * 12) * dmgMult(), r = 300 * areaMult(); HC = '#ffc27a'; R.inv = Math.max(R.inv, 1.2);
+    R.fx.push({ k: 'pillar', x: R.x, y: R.y, t: .55, m: .55 });
+    R.fx.push({ k: 'ring', x: R.x, y: R.y, r, t: .55, m: .55, rgb: '255,179,107' }, { k: 'ring', x: R.x, y: R.y, r: r * .7, t: .42, m: .42, rgb: '255,240,190' }, { k: 'ring', x: R.x, y: R.y, r: r * .35, t: .3, m: .3, rgb: '255,255,255' });
+    for (let i = 0; i < 30; i++) { const a = rand(0, TAU), v = rand(140, 320), t = rand(.5, .9); pfx({ x: R.x + Math.cos(a) * 20, y: R.y + Math.sin(a) * 14, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .7, t, m: t, c: i % 2 ? '#d8c8a8' : '#b8a888', s: 13, sh: 'circ', fr: .9 }); }
+    for (let i = 0; i < 14; i++) { const a = rand(0, TAU), v = rand(40, 160), t = rand(.6, 1); pfx({ x: R.x, y: R.y, vx: Math.cos(a) * v, vy: -rand(180, 340), t, m: t, c: i % 2 ? '#8a8a92' : '#a8a8b0', s: 6, gr: 700, fr: .99 }); pfx({ x: R.x, y: R.y, vx: Math.cos(a) * v, vy: -rand(120, 260), t, m: t, c: '#ffe08a', s: 4, gr: 600, fr: .99, sh: 'circ' }); }
+    sparks(R.x, R.y, '#ffd36b', 24, 380); Snd.fx('boom');
+    forNear(R.x, R.y, r + 40, e => { if (e.dead) return; const dx = e.x - R.x, dy = e.y - R.y, d = Math.hypot(dx, dy) || 1; if (d <= r + e.r) { hitEnemy(e, dm, dx / d * 420, dy / d * 420); e.slowT = Math.max(e.slowT || 0, 2); } });
+    R.ep = R.ep.filter(p => Math.hypot(p.x - R.x, p.y - R.y) > r);
+    R.hp = Math.min(R.maxHp, R.hp + R.maxHp * .1);
+  } else if (id === 'mage') {
+    R.ult.act = { k: 'star', t: 3.2, tick: 0 }; R.inv = Math.max(R.inv, .6); R.fx.push({ k: 'rune', follow: 1, x: R.x, y: R.y, r: 78, t: 3.4, m: 3.4, rgb: '197,139,255', pts: 8, step: 3, spin: 1.2 });
+    R.fx.push({ k: 'ring', x: R.x, y: R.y, r: 120, t: .5, m: .5, rgb: '197,139,255', exp: 1 }); sparks(R.x, R.y, '#e4ccff', 20, 300); Snd.fx('boom');
+  } else {
+    R.ult.act = { k: 'storm', t: 3, tick: 0, a: 0 };
+    R.fx.push({ k: 'ring', x: R.x, y: R.y, r: 110, t: .5, m: .5, rgb: '150,235,120', exp: 1 }); sparks(R.x, R.y, '#c8ffb8', 20, 300); Snd.fx('shoot');
+  }
+}
+function updateUlt(dt) {
+  const u = R.ult; if (!u) return;
+  R.uf = Math.max(0, (R.uf || 0) - dt);
+  if (u.cd > 0) { u.cd = Math.max(0, u.cd - dt); if (u.cd <= 0 && !u.was) { u.was = true; Snd.fx('heal'); R.nums.push({ x: R.x, y: R.y - 40, t: 1.1, v: 'ULTIMATE READY', c: '#8fe6ff' }); } }
+  const a = u.act; if (!a) return;
+  a.t -= dt; a.tick -= dt;
+  if (a.k === 'star') {
+    while (a.tick <= 0) {
+      a.tick += .11; const t = nearest(R.x, R.y, 420), ang = rand(0, TAU), rr = Math.sqrt(Math.random()) * 300;
+      const x = t && Math.random() < .65 ? t.x + rand(-30, 30) : R.x + Math.cos(ang) * rr, y = t && Math.random() < .65 ? t.y + rand(-30, 30) : R.y + Math.sin(ang) * rr;
+      R.proj.push({ k: 'meteor', x, y, tx: x, ty: y, t: .6, tt: .6, dmg: (45 + R.level * 5) * dmgMult(), rad: 62 * areaMult(), rgb: '197,139,255', hit: new Set() });
+    }
+  } else {
+    while (a.tick <= 0) {
+      a.tick += .03; a.a += .55;
+      for (const o of [0, Math.PI]) R.proj.push({ k: 'arrow', x: R.x, y: R.y, a: a.a + o, sp: 520, r: 6, dmg: (20 + R.level * 2.2) * dmgMult(), pierce: 6, life: 1.1, hit: new Set(), init: 1 });
+    }
+    if (Math.random() < .3) Snd.fx('shoot');
+  }
+  if (a.t <= 0) u.act = null;
+}
 function hurtPlayer(d) {
   if (R.inv > 0 || G.state !== 'play') return;
   if (pk('fleet') && Math.random() < .05 * pk('fleet')) { R.inv = .4; R.nums.push({ x: R.x, y: R.y - 30, t: .8, v: 'DODGE', c: '#8fe6ff' }); return; }
   const dm = Math.max(1, Math.round((d - armorV()) * (1 - .06 * pk('ironwill'))));
-  R.hp -= dm; R.inv = R.ch.inv + .12 * pk('phase'); R.hitFlash = .25; shake = reduceMotion ? 0 : 8;
+  R.hp -= dm; R.inv = R.ch.inv + .12 * pk('phase'); R.hitFlash = .25; shake = reduceMotion ? 0 : 10; R.hurtT = .5; R.hs = .07;
+  { const n = nearest(R.x, R.y, 220); let kx = n ? R.x - n.x : rand(-1, 1), ky = n ? R.y - n.y : rand(-1, 1); const kd = Math.hypot(kx, ky) || 1; R.kx = kx / kd * 300; R.ky = ky / kd * 300; R.hdir = Math.sign(R.kx) || 1; }
+  R.fx.push({ k: 'ring', x: R.x, y: R.y, r: 46, t: .28, m: .28, rgb: '255,90,90' });
   addNum(R.x, R.y - 30, dm, '#ff6b6b'); Snd.fx('hurt');
-  sparks(R.x, R.y - 10, '#ff5a5a', 10, 260); R.fx.push({ k: 'hurt', x: R.x, y: R.y - 12, a: rand(-.6, .6) - .8, t: .3, m: .3 });
+  sparks(R.x, R.y - 10, '#ff5a5a', 10, 260);
   if (pk('thorns')) {
     const td = 10 * pk('thorns'); R.fx.push({ k: 'ring', x: R.x, y: R.y, r: 90, t: .3, m: .3, rgb: '120,230,140' });
     forNear(R.x, R.y, 110, e => { if (e.dead) return; const dx = e.x - R.x, dy = e.y - R.y, dd = Math.hypot(dx, dy) || 1; if (dd <= 90 + e.r) hitEnemy(e, td, dx / dd * 200, dy / dd * 200); });
@@ -1593,7 +1646,7 @@ function updateProj(dt) {
   for (const p of R.proj) {
     if (!p.init) { p.init = 1; const eg = pk('eagle'); if (eg && (p.k === 'arrow' || p.k === 'dagger')) { p.pierce += Math.ceil(eg / 2); p.dmg *= 1 + .05 * eg; } }
     if (p.k === 'meteor') {
-      p.t -= dt; { const fl = Math.max(0, p.t) / p.tt; if (fl > 0 && Math.random() < .8) pfx({ x: p.x - fl * 140 + rand(-6, 6), y: p.y - fl * 340 + rand(-6, 6), vx: rand(-30, 30), vy: rand(-10, 40), t: .4, m: .4, c: Math.random() < .5 ? '#ffb04a' : '#ff6a30', s: 5, sh: 'circ', g: 1 }); } if (p.t <= 0) { p.dead = true; blast(p.tx, p.ty, p.dmg, p.rad, '255,140,60', 260); }
+      p.t -= dt; { const fl = Math.max(0, p.t) / p.tt; if (fl > 0 && Math.random() < .8) pfx({ x: p.x - fl * 140 + rand(-6, 6), y: p.y - fl * 340 + rand(-6, 6), vx: rand(-30, 30), vy: rand(-10, 40), t: .4, m: .4, c: Math.random() < .5 ? '#ffb04a' : '#ff6a30', s: 5, sh: 'circ', g: 1 }); } if (p.t <= 0) { p.dead = true; blast(p.tx, p.ty, p.dmg, p.rad, p.rgb || '255,140,60', 260); }
       continue;
     }
     if (p.k === 'flask') {
@@ -1782,14 +1835,18 @@ function die() {
   show('over');
 }
 function update(dt) {
+  if (R.hs > 0) { R.hs -= dt; dt *= .15; }
   R.t += dt;
   while (R.evi < R.events.length && R.t >= R.events[R.evi].t) fireEvent(R.events[R.evi++]);
   const mx = (keys.r ? 1 : 0) - (keys.l ? 1 : 0), my = (keys.d ? 1 : 0) - (keys.u ? 1 : 0), m = Math.hypot(mx, my) || 1, sp = R.ch.spd * spdMult();
   R.x += mx / m * sp * dt; R.y += my / m * sp * dt;
+  if (R.kx || R.ky) { R.x += R.kx * dt; R.y += R.ky * dt; const dk = Math.pow(.0006, dt); R.kx *= dk; R.ky *= dk; if (Math.abs(R.kx) + Math.abs(R.ky) < 6) R.kx = R.ky = 0; }
+  R.hurtT = Math.max(0, (R.hurtT || 0) - dt);
   if (mx) R.face = mx > 0 ? 1 : -1;
   if (mx || my) { R.walk += dt * 11; R.aim = { x: mx / m, y: my / m }; }
   R.atkT = Math.max(0, R.atkT - dt); R.inv = Math.max(0, R.inv - dt); R.hitFlash = Math.max(0, R.hitFlash - dt);
   R.hp = Math.min(R.maxHp, R.hp + regenV() * dt);
+  updateUlt(dt);
   shake = Math.max(0, shake - 30 * dt);
   if (R.banner) { R.banner.t -= dt; if (R.banner.t <= 0) R.banner = null; }
 
@@ -1847,7 +1904,11 @@ function update(dt) {
   }
   R.gems = R.gems.filter(g => !g.dead);
   if (R.gems.length > 400) R.gems.splice(0, R.gems.length - 400);
-  for (const p of R.pick) { if (Math.hypot(R.x - p.x, R.y - p.y) < 20) { p.dead = true; R.hp = Math.min(R.maxHp, R.hp + 20); addNum(R.x, R.y - 30, 20, '#7ff0a8'); Snd.fx('heal'); R.fx.push({ k: 'heal', x: R.x, y: R.y - 10, t: .8, m: .8 }); } }
+  for (const p of R.pick) {
+    const pdx = R.x - p.x, pdy = R.y - p.y, pd = Math.hypot(pdx, pdy);
+    if (pd < mr + 30 || p.pull) { p.pull = true; const ps = 220 + (1 - Math.min(1, pd / (mr + 30))) * 200; p.x += pdx / (pd || 1) * ps * dt; p.y += pdy / (pd || 1) * ps * dt; }
+    if (pd < 40) { p.dead = true; R.hp = Math.min(R.maxHp, R.hp + 20); addNum(R.x, R.y - 30, 20, '#7ff0a8'); Snd.fx('heal'); R.fx.push({ k: 'heal', x: R.x, y: R.y - 10, t: .8, m: .8 }); }
+  }
   R.pick = R.pick.filter(p => !p.dead);
 
   for (const f of R.fx) { f.t -= dt; if (f.cb && f.t <= 0) { const cb = f.cb; f.cb = null; cb(); } if (f.k === 'p') { f.x += f.vx * dt; f.y += f.vy * dt; const fr = f.fr || .92; f.vx *= fr; f.vy *= fr; if (f.gr) f.vy += f.gr * dt; } }
@@ -1974,6 +2035,18 @@ function drawPosed(s, x, y, flip, P, alpha) {
   ctx.save(); ctx.translate(Math.round(x), Math.round(y + 17 + P.dy)); if (flip < 0) ctx.scale(-1, 1); ctx.rotate(P.rot); ctx.scale(P.sx, P.sy);
   if (alpha != null) ctx.globalAlpha = alpha;
   ctx.drawImage(s, -Math.round(s.width / 2), s.pad - s.height); ctx.restore();
+}
+function drawRune(f, cx, cy) {
+  const x = f.x - cx, y = f.y - cy;
+      const al = Math.min(1, (f.m - f.t) * 6, f.t * 3), rx = f.follow ? R.x - cx : x, ry = f.follow ? R.y - cy : y, an = (f.m - f.t) * (f.spin || 1.5);
+      ctx.save(); ctx.translate(rx, ry + 10); ctx.scale(1, .7);
+      const g = ctx.createRadialGradient(0, 0, f.r * .2, 0, 0, f.r); g.addColorStop(0, 'rgba(' + f.rgb + ',0)'); g.addColorStop(1, 'rgba(' + f.rgb + ',' + (.3 * al) + ')');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, f.r, 0, TAU); ctx.fill();
+      ctx.strokeStyle = 'rgba(' + f.rgb + ',' + (.95 * al) + ')'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, 0, f.r, 0, TAU); ctx.stroke(); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, f.r * .82, 0, TAU); ctx.stroke();
+      ctx.lineWidth = 3; ctx.rotate(an); for (let i = 0; i < 16; i++) { const a = i * TAU / 16; ctx.beginPath(); ctx.moveTo(Math.cos(a) * f.r * .84, Math.sin(a) * f.r * .84); ctx.lineTo(Math.cos(a) * f.r * .96, Math.sin(a) * f.r * .96); ctx.stroke(); }
+      ctx.rotate(-an * 2); ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(255,255,255,' + (.8 * al) + ')'; const n = f.pts || 6, st = f.step || 2;
+      for (let i = 0; i < n; i++) { const a1 = i * TAU / n, a2 = ((i + st) % n) * TAU / n; ctx.beginPath(); ctx.moveTo(Math.cos(a1) * f.r * .7, Math.sin(a1) * f.r * .7); ctx.lineTo(Math.cos(a2) * f.r * .7, Math.sin(a2) * f.r * .7); ctx.stroke(); }
+      ctx.restore();
 }
 function drawGhosts(cx, cy) {
   for (const g of R.ghosts) {
@@ -2130,6 +2203,7 @@ function drawWorld() {
   }
   const items = [];
   drawGhosts(cx, cy);
+  for (const f of R.fx) if (f.k === 'rune') drawRune(f, cx, cy);
   for (const d of tallItems) items.push({ y: d.y, d });
   for (const e of R.enemies) { const x = e.x - cx, y = e.y - cy, m = e.sc ? 170 : 60; if (x > -m && x < W + m && y > -m && y < H + m) items.push({ y: e.y, e }); }
   items.push({ y: R.y, pl: true });
@@ -2139,7 +2213,14 @@ function drawWorld() {
       const px = R.x - cx, py = R.y - cy;
       shadow(px, py, 15);
       const blink = R.inv > 0 && Math.floor(R.inv * 14) % 2 === 0, fr = heroSprite();
-      drawCanvas(R.hitFlash > .12 ? heroWhite(fr) : fr, px, py, R.atkT > 0 ? R.afc : R.face, blink ? .45 : 1);
+      const ht = clamp((R.hurtT || 0) / .5, 0, 1), fc = R.atkT > 0 ? R.afc : R.face;
+      if (ht > 0) {
+        const e1 = ht * ht, sq = ht > .7 ? 1 : 0;
+        ctx.save(); ctx.translate(px + Math.sin(R.hurtT * 75) * 4 * ht, py + 17); ctx.rotate((R.hdir || 1) * .32 * e1); ctx.scale(1 + .2 * e1, 1 - .2 * e1 + (1 - ht) * .0);
+        drawCanvas(R.hitFlash > .17 ? heroWhite(fr) : fr, 0, -17, fc, 1);
+        drawCanvas(heroRed(fr), 0, -17, fc, Math.min(.6, ht * .7)); ctx.restore();
+        if (ht > .4 && Math.random() < .5) pfx({ x: R.x + rand(-8, 8), y: R.y - rand(0, 24), vx: rand(-60, 60), vy: rand(-80, -20), t: .35, m: .35, c: '#ff5a5a', s: 4, sh: 'circ' });
+      } else drawCanvas(R.hitFlash > .12 ? heroWhite(fr) : fr, px, py, fc, blink ? .45 : 1);
     } else if (it.d) {
       const d = it.d, x = d.x - cx, y = d.y - cy;
       shadow(x, y, d.rx, 0);
@@ -2186,15 +2267,17 @@ function drawWorld() {
   for (const p of R.proj) {
     const x = p.x - cx, y = p.y - cy;
     if (p.k === 'orb') {
-      const pul = 1 + .12 * Math.sin(R.t * 18 + p.x), col = p.chain ? '#ffc933' : '#9b5de5', lo = p.chain ? '#fff0a0' : '#ead6ff';
-      ctx.save(); ctx.globalCompositeOperation = 'source-over';
-      const g = ctx.createRadialGradient(x, y, 2, x, y, 26 * pul); g.addColorStop(0, p.chain ? 'rgba(255,220,100,.75)' : 'rgba(190,130,255,.75)'); g.addColorStop(1, 'rgba(150,80,255,0)');
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 26 * pul, 0, TAU); ctx.fill(); ctx.restore();
-      ctx.fillStyle = OUTLINE; ctx.beginPath(); ctx.arc(x, y, 11.5 * pul, 0, TAU); ctx.fill();
-      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, 9.5 * pul, 0, TAU); ctx.fill();
-      ctx.fillStyle = lo; ctx.beginPath(); ctx.arc(x - 1, y - 1, 5.5 * pul, 0, TAU); ctx.fill();
-      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x - 2.5, y - 2.5, 2.2, 0, TAU); ctx.fill();
-      for (let i = 0; i < 3; i++) { const q = R.t * 9 + i * TAU / 3; ctx.fillStyle = OUTLINE; ctx.fillRect(Math.round(x + Math.cos(q) * 16) - 1, Math.round(y + Math.sin(q) * 16) - 1, 5, 5); ctx.fillStyle = lo; ctx.fillRect(Math.round(x + Math.cos(q) * 16), Math.round(y + Math.sin(q) * 16), 3, 3); }
+      const gold = p.chain, c1 = gold ? '#e0a81a' : '#8a4fe0', c2 = gold ? '#ffd34a' : '#c58bff', c3 = gold ? '#fff2b0' : '#f1e2ff', h = 8.5 + Math.sin(R.t * 20 + p.x) * .8, len = 30 + Math.sin(R.t * 26 + p.y) * 4, fl = Math.sin(R.t * 34 + p.x * .1) * 3.5, fl2 = Math.cos(R.t * 29 + p.y * .1) * 3;
+      const tear = (L, hh, o1, o2) => { ctx.beginPath(); ctx.moveTo(0, -hh); ctx.bezierCurveTo(-L * .4, -hh * 1.15 + o1, -L * .75, -hh * .45 + o2, -L, o1 * .6); ctx.bezierCurveTo(-L * .75, hh * .45 - o2, -L * .4, hh * 1.15 - o1, 0, hh); ctx.arc(0, 0, hh, Math.PI / 2, -Math.PI / 2, true); ctx.closePath(); };
+      ctx.save(); ctx.translate(x, y); ctx.rotate(p.a);
+      const g = ctx.createRadialGradient(0, 0, 3, 0, 0, 28); g.addColorStop(0, gold ? 'rgba(255,215,90,.55)' : 'rgba(180,110,255,.55)'); g.addColorStop(1, 'rgba(160,90,255,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(-6, 0, 28, 0, TAU); ctx.fill();
+      tear(len * 1.45 + 4, h * .6 + 2, fl2 * 2, fl * 2); ctx.fillStyle = OUTLINE; ctx.fill(); tear(len * 1.45, h * .6, fl2 * 2, fl * 2); ctx.fillStyle = c1; ctx.fill();
+      ctx.save(); ctx.rotate(.35); tear(len * 1.1 + 4, h * .45 + 2, fl, fl2); ctx.fillStyle = OUTLINE; ctx.fill(); tear(len * 1.1, h * .45, fl, fl2); ctx.fillStyle = c1; ctx.fill(); ctx.rotate(-.7); tear(len * 1.1 + 4, h * .45 + 2, fl2, fl); ctx.fillStyle = OUTLINE; ctx.fill(); tear(len * 1.1, h * .45, fl2, fl); ctx.fillStyle = c1; ctx.fill(); ctx.restore();
+      tear(len + 4, h + 2.5, fl, fl2); ctx.fillStyle = OUTLINE; ctx.fill();
+      tear(len, h, fl, fl2); ctx.fillStyle = c1; ctx.fill();
+      tear(len * .68, h * .72, -fl2, fl); ctx.fillStyle = c2; ctx.fill();
+      tear(len * .36, h * .42, fl, -fl2); ctx.fillStyle = c3; ctx.fill();
+      ctx.restore();
     } else if (p.k === 'arrow') {
       ctx.save(); ctx.translate(x, y); ctx.rotate(p.a);
       ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = 'rgba(255,240,170,.35)'; ctx.fillRect(-34, -1.5, 26, 3); ctx.fillStyle = 'rgba(255,240,170,.16)'; ctx.fillRect(-56, -1, 22, 2); ctx.globalCompositeOperation = 'source-over';
@@ -2283,6 +2366,10 @@ function drawWorld() {
       ctx.strokeStyle = 'rgba(127,240,168,' + al + ')'; ctx.lineWidth = 3 + 3 * al; ctx.beginPath(); ctx.ellipse(x, y + 8, 12 + 26 * q, 6 + 13 * q, 0, 0, TAU); ctx.stroke();
       ctx.strokeStyle = 'rgba(255,255,255,' + al * .8 + ')'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(x, y + 8, 8 + 20 * q, 4 + 10 * q, 0, 0, TAU); ctx.stroke();
       for (let i = 0; i < 5; i++) { const px = x + (i - 2) * 11, py = y - 6 - q * (28 + i * 6); ctx.globalAlpha = al; ctx.fillStyle = OUTLINE; ctx.fillRect(px - 5, py - 2, 10, 4); ctx.fillRect(px - 2, py - 5, 4, 10); ctx.fillStyle = '#8bffb0'; ctx.fillRect(px - 4, py - 1, 8, 2); ctx.fillRect(px - 1, py - 4, 2, 8); ctx.globalAlpha = 1; }
+    } else if (f.k === 'pillar') {
+      const al = clamp(f.t / f.m, 0, 1), w = 12 + 46 * al, g = ctx.createLinearGradient(0, y - 260, 0, y);
+      g.addColorStop(0, 'rgba(255,230,150,0)'); g.addColorStop(1, 'rgba(255,245,200,' + (.85 * al) + ')'); ctx.fillStyle = g; ctx.fillRect(x - w, y - 260, w * 2, 260);
+      ctx.fillStyle = 'rgba(255,255,255,' + (.9 * al) + ')'; ctx.fillRect(x - w * .35, y - 260, w * .7, 260);
     } else if (f.k === 'scorch') {
       const al = clamp(f.t / f.m, 0, 1);
       ctx.fillStyle = 'rgba(25,14,30,' + (al * .4) + ')'; ctx.beginPath(); ctx.ellipse(x, y, f.r, f.r * .62, 0, 0, TAU); ctx.fill();
@@ -2347,6 +2434,8 @@ function drawWorld() {
   }
   for (const n of R.nums) { ctx.globalAlpha = clamp(n.t / .3, 0, 1); txt(n.v, n.x - cx, n.y - cy, 15, n.c, 'center', true); ctx.globalAlpha = 1; }
   if (R.t > 600) { ctx.fillStyle = 'rgba(255,170,70,' + Math.min(.09, (R.t - 600) / 600 * .09) + ')'; ctx.fillRect(0, 0, W, H); }
+  if ((R.hurtT || 0) > 0) { const q = R.hurtT / .5, g = ctx.createRadialGradient(W / 2, H / 2, H * .3, W / 2, H / 2, H * .95); g.addColorStop(0, 'rgba(255,40,40,0)'); g.addColorStop(1, 'rgba(255,40,40,' + (.45 * q) + ')'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+  if ((R.uf || 0) > 0) { ctx.fillStyle = 'rgba(' + R.ufc + ',' + Math.min(.35, R.uf) + ')'; ctx.fillRect(0, 0, W, H); }
   if (G.state === 'play' && mouse.on) drawReticle();
   drawHUD();
 }
@@ -2368,7 +2457,22 @@ function drawReticle() {
   }
   ctx.restore();
 }
+function drawUltHUD() {
+  const u = R.ult, U = ULTS[R.ch.id], x = W - 44, y = H - 96, r = 24, ready = u.cd <= 0, q = 1 - u.cd / u.max, pul = ready ? .5 + .5 * Math.sin(R.t * 8) : 0;
+  if (ready) { ctx.fillStyle = 'rgba(255,230,120,' + (.2 + .25 * pul) + ')'; ctx.beginPath(); ctx.arc(x, y, r + 9 + 3 * pul, 0, TAU); ctx.fill(); }
+  ctx.fillStyle = '#0c1a2a'; ctx.beginPath(); ctx.arc(x, y, r + 4, 0, TAU); ctx.fill();
+  ctx.fillStyle = ready ? '#7a4a12' : '#1d3550'; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+  ctx.strokeStyle = ready ? '#ffe36a' : '#4fc3ff'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, y, r - 1, -Math.PI / 2, -Math.PI / 2 + TAU * q); ctx.stroke();
+  ctx.save(); ctx.translate(x, y); ctx.globalAlpha = ready ? 1 : .45; ctx.fillStyle = ready ? '#fff4b0' : '#a8c4e0'; ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 3;
+  if (R.ch.id === 'knight') { for (const rr of [5, 10, 15]) { ctx.beginPath(); ctx.arc(0, 0, rr, 0, TAU); ctx.stroke(); } ctx.fillRect(-2, -2, 4, 4); }
+  else if (R.ch.id === 'mage') { ctx.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 - Math.PI / 2, rr = i % 2 ? 5 : 15; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } ctx.closePath(); ctx.fill(); }
+  else { for (let i = 0; i < 4; i++) { ctx.save(); ctx.rotate(i * Math.PI / 4); ctx.fillRect(-14, -1.5, 28, 3); ctx.beginPath(); ctx.moveTo(14, -5); ctx.lineTo(19, 0); ctx.lineTo(14, 5); ctx.closePath(); ctx.fill(); ctx.restore(); } }
+  ctx.restore(); ctx.globalAlpha = 1;
+  if (!ready) txt(String(Math.ceil(u.cd)), x, y + 6, 18, '#ffffff', 'center', true);
+  txt(ready ? 'SPACE' : U.name, x, y + r + 16, 12, ready ? '#ffe36a' : '#cfe3f5', 'center', true);
+}
 function drawHUD() {
+  if (R.ult) drawUltHUD();
   ctx.fillStyle = '#0c1a2a'; ctx.fillRect(0, 0, W, 16);
   ctx.fillStyle = '#4fc3ff'; ctx.fillRect(0, 0, Math.round(W * R.xp / R.xpNeed), 16);
   ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(0, 0, Math.round(W * R.xp / R.xpNeed), 4);
@@ -2434,23 +2538,16 @@ function buildSelect() {
     const c = CHARS[id], b = document.createElement('button'); b.className = 'card'; b.dataset.id = id;
     b.innerHTML = '<canvas width="84" height="84"></canvas><div class="nm">' + c.name.toUpperCase() + '</div><div class="role">' + c.role + '</div>' +
       '<div class="stats"><div class="stat"><span>HP</span>' + pips(c.stats.hp) + '</div><div class="stat"><span>DMG</span>' + pips(c.stats.dmg) + '</div><div class="stat"><span>SPD</span>' + pips(c.stats.spd) + '</div></div>' +
-      '<div class="wp">Starts with: ' + WEAPONS[c.weapon].name + '</div><div class="wp" style="margin-top:0;color:var(--mute);font-size:13px">Hero passives: ' + c.perks.map(k => PERKS[k].name).join(', ') + '</div>';
+      '<div class="wp">Starts with: ' + WEAPONS[c.weapon].name + '</div><div class="wp" style="margin-top:0;color:var(--mute);font-size:13px">Hero passives: ' + c.perks.map(k => PERKS[k].name).join(', ') + '</div><div class="wp" style="margin-top:0;color:var(--mute);font-size:13px">Ultimate: ' + ULTS[id].name + '</div>';
     const cvs = b.querySelector('canvas'), g = cvs.getContext('2d'), big = SPR[id];
     g.imageSmoothingEnabled = false; g.drawImage(big, Math.round((84 - big.width) / 2), Math.round((84 - big.height) / 2));
     b.addEventListener('click', () => { G.sel = id; refreshSelect(); Snd.fx('click'); });
     box.appendChild(b);
   }
-  const seg = $('diff'); seg.innerHTML = '';
-  for (const id in DIFFS) {
-    const b = document.createElement('button'); b.textContent = DIFFS[id].name; b.dataset.id = id;
-    b.addEventListener('click', () => { G.diff = id; refreshSelect(); Snd.fx('click'); }); seg.appendChild(b);
-  }
   refreshSelect();
 }
 function refreshSelect() {
   document.querySelectorAll('.card').forEach(b => b.classList.toggle('sel', b.dataset.id === G.sel));
-  document.querySelectorAll('#diff button').forEach(b => b.classList.toggle('sel', b.dataset.id === G.diff));
-  $('diffdesc').textContent = DIFFS[G.diff].desc;
 }
 function goTitle() {
   if (R && !R.banked && G.state === 'pause') bank('quit');
@@ -2476,10 +2573,9 @@ function goStats() { G.state = 'stats'; buildStats(); show('stats'); Snd.setDuck
 function buildStats() {
   const d = Save.d, hr = d.hero, df = d.diff, nm = { knight: 'Knight', mage: 'Mage', archer: 'Archer' };
   const heroLines = ['knight', 'mage', 'archer'].map(k => { const h = hr[k] || { runs: 0, wins: 0, bestT: 0 }; return line(nm[k], h.wins + ' wins / ' + h.runs + ' runs') + '<div class="lst" style="margin:-2px 0 4px">Best time ' + fmtTime(h.bestT) + '</div>'; }).join('');
-  const diffLines = ['easy', 'normal', 'hard'].map(k => { const f = df[k] || { runs: 0, wins: 0 }; return line(k[0].toUpperCase() + k.slice(1), f.wins + ' wins / ' + f.runs + ' runs'); }).join('');
   $('statgrid').innerHTML =
     '<div class="panel"><h3>OVERALL</h3>' + line('Runs played', d.runs) + line('Victories', d.wins) + line('Defeats', d.deaths) + line('Enemies defeated', d.kills.toLocaleString()) + line('Time played', Math.floor(d.time / 60) + ' min') + line('Longest run', fmtTime(d.bestT)) + line('Most kills in a run', d.bestK.toLocaleString()) + line('Coins earned, all time', d.earned.toLocaleString()) + '</div>' +
-    '<div class="panel"><h3>BOSSES</h3>' + line('Elder Treant', d.bosses.treant + ' defeated') + line('Sunscale Dragon', d.bosses.dragon + ' defeated') + '<h3 style="margin-top:12px">HEROES</h3>' + heroLines + '<h3 style="margin-top:8px">DIFFICULTY</h3>' + diffLines + '</div>';
+    '<div class="panel"><h3>BOSSES</h3>' + line('Elder Treant', d.bosses.treant + ' defeated') + line('Sunscale Dragon', d.bosses.dragon + ' defeated') + '<h3 style="margin-top:12px">HEROES</h3>' + heroLines + '</div>';
 }
 function goSelect() { G.state = 'select'; show('select'); Snd.play('select'); }
 function begin() {
@@ -2526,7 +2622,7 @@ function cxItems() {
   if (CX.tab === 'weapons') { const out = []; for (const h in CHARS) for (const id of CHARS[h].pool) out.push({ id, name: WEAPONS[id].name, src: ICON[id] }); return out; }
   if (CX.tab === 'fusions') return FUSIONS.map(f => ({ id: f.id, name: f.name, src: ICON[f.id] }));
   if (CX.tab === 'passives') return Object.keys(PASSIVES).map(id => ({ id, name: PASSIVES[id].name, src: ICON[id] }));
-  if (CX.tab === 'perks') return Object.keys(PERKS).map(id => ({ id, name: PERKS[id].name, src: ICON[id] }));
+  if (CX.tab === 'perks') return Object.keys(PERKS).map(id => ({ id, name: PERKS[id].name, src: ICON[id] })).concat(Object.keys(ULTS).map(h => ({ id: 'ult_' + h, name: ULTS[h].name + ' (ultimate)', src: ICON['ult_' + h] })));
   if (CX.tab === 'enemies') return Object.keys(ENEMY).map(id => ({ id, name: ENEINFO[id].name, src: SPR[id] }));
   const out = BOSSES.map(b => ({ id: b.id, name: b.name, src: SPR[b.spr], boss: b }));
   MINIS.forEach((m, i) => out.push({ id: 'm' + i, name: m.name, src: variant(m.spr, m.hue).c, mini: m, i }));
@@ -2559,6 +2655,11 @@ function cxDetail(it) {
     h = head(0, d.name, tg('Passive') + tg('Max level ' + MAXLV));
     h += '<p class="cxp">' + d.desc + ' Each level adds the same bonus again.</p>';
     h += '<h4>FUSION</h4>' + (fl.length ? fuseLines(fl) + '<p class="cxp" style="font-size:14px;color:var(--mute)">The passive is used up by the fusion, which opens a passive slot.</p>' : '<p class="cxp">Not used by any fusion.</p>');
+  } else if (CX.tab === 'perks' && it.id.startsWith('ult_')) {
+    const hh = it.id.slice(4), U = ULTS[hh];
+    h = head(0, U.name, tg(cap(hh) + ' ultimate', true) + tg('Cooldown ' + U.cd + 's'));
+    h += '<p class="cxp">' + U.desc + '</p><h4>HOW TO USE</h4><p class="cxp">Press Space or Q when the round meter in the bottom right is glowing. Each run starts with it partly charged. Damage grows with your level and damage bonuses.</p>';
+    h += '<p class="cxp" style="font-size:14px;color:var(--mute)">Every hero has one ultimate. It does not use a weapon or passive slot.</p>';
   } else if (CX.tab === 'perks') {
     const d = PERKS[it.id];
     h = head(0, d.name, tg(cap(d.hero) + ' passive', true) + tg('Max level ' + MAXLV));
@@ -2568,7 +2669,7 @@ function cxDetail(it) {
     const e = ENEMY[it.id], info = ENEINFO[it.id], wv = WAVES.findIndex(w => w[it.id]);
     h = head(0, info.name, tg('Wave ' + (wv + 1) + ' on (' + fmtTime(wv * 120) + ')'));
     h += '<p class="cxp">' + info.txt + '</p><h4>BASE STATS</h4><table class="cxtb"><tr><th>Health</th><th>Damage</th><th>Speed</th><th>XP gem</th></tr><tr><td style="color:var(--txt);width:auto">' + e.hp + '</td><td>' + e.dmg + '</td><td>' + e.spd + '</td><td>' + e.xp + '</td></tr></table>';
-    h += '<p class="cxp" style="color:var(--mute);font-size:14px">Stats are for Normal difficulty. Easy and Hard change health and damage.</p>';
+    h += '<p class="cxp" style="color:var(--mute);font-size:14px">Stats shown are for a standard run.</p>';
     big = 64;
   } else {
     const b = it.boss || it.mini, main = !!it.boss;
@@ -2658,6 +2759,7 @@ window.addEventListener('keydown', e => {
   }
   if (G.state === 'levelup' && e.code >= 'Digit1' && e.code <= 'Digit3') chooseOpt(parseInt(e.code.slice(5), 10) - 1);
 });
+window.addEventListener('keydown', e => { if ((e.code === 'Space' || e.code === 'KeyQ') && G.state === 'play') { e.preventDefault(); if (!e.repeat) castUlt(); } });
 window.addEventListener('keyup', e => { if (e.code in KEYMAP) keys[KEYMAP[e.code]] = false; });
 window.addEventListener('blur', () => { keys.l = keys.r = keys.u = keys.d = false; if (G.state === 'play') pauseGame(); });
 window.addEventListener('pointerdown', () => Snd.init());
