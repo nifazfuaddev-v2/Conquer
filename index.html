@@ -21,7 +21,7 @@
   color-scheme: dark;
 }
 html, body { height: 100%; }
-body { background: var(--ink); color: var(--txt); font-family: var(--f-body); font-weight: 700; overflow: hidden; margin: 0; }
+body { background: var(--ink); color: var(--txt); font-family: var(--f-body); font-weight: 700; overflow: hidden; margin: 0; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 #wrap { position: fixed; inset: 0; display: grid; place-items: center; background: var(--ink); }
 #stage { width: 960px; height: 540px; position: relative; transform-origin: center center; background: #77d36f; overflow: hidden; }
 #game { display: block; width: 960px; height: 540px; image-rendering: pixelated; }
@@ -994,15 +994,15 @@ const ULTS = {
   archer: { name: 'Arrow Storm', cd: 45, start: 25, desc: 'Unleashes a spinning storm of piercing arrows in every direction for three seconds.', col: '150,235,120' }
 };
 const DIFFS = {
-  normal: { id: 'normal', name: 'NORMAL', hp: 1, dmg: 1, spawn: 1, cap: 260, desc: 'The intended challenge. Meta upgrades help a lot.' },
+  normal: { id: 'normal', name: 'NORMAL', hp: 1, dmg: .9, spawn: .88, cap: 240, desc: 'The intended challenge. Meta upgrades help a lot.' },
 };
 const ENEMY = {
   slime: { hp: 16, spd: 42, dmg: 6, r: 12, xp: 1 },
   goblin: { hp: 22, spd: 62, dmg: 8, r: 12, xp: 2 },
-  bat: { hp: 10, spd: 100, dmg: 5, r: 11, xp: 1 },
+  bat: { hp: 10, spd: 76, dmg: 5, r: 11, xp: 1 },
   mushroom: { hp: 44, spd: 34, dmg: 10, r: 14, xp: 3 },
   beetle: { hp: 58, spd: 44, dmg: 13, r: 14, xp: 4 },
-  wasp: { hp: 14, spd: 118, dmg: 7, r: 11, xp: 2 }
+  wasp: { hp: 14, spd: 86, dmg: 7, r: 11, xp: 2 }
 };
 /* Ten waves of two minutes. Each wave has its own enemy mix and a miniboss one minute in. Main bosses arrive at 10:00 and 20:00. */
 const WAVES = [
@@ -1020,7 +1020,7 @@ const WAVES = [
 const MINIS = [
   { name: 'King Slime', spr: 'slime', hue: 0, sc: 2, hp: 700, spd: 38, dmg: 12, r: 22, pats: ['summon:slime:5', 'ring:8'], cyc: 3.6 },
   { name: 'Goblin Chief', spr: 'goblin', hue: 0, sc: 2, hp: 1100, spd: 55, dmg: 15, r: 22, pats: ['charge', 'fan:3'], cyc: 3.4 },
-  { name: 'Bat Matriarch', spr: 'bat', hue: 40, sc: 3, hp: 1400, spd: 80, dmg: 14, r: 24, pats: ['ring:10', 'fan:3'], cyc: 3.0 },
+  { name: 'Bat Matriarch', spr: 'bat', hue: 40, sc: 3, hp: 1400, spd: 62, dmg: 14, r: 24, pats: ['ring:10', 'fan:3'], cyc: 3.0 },
   { name: 'Baron Mush', spr: 'mushroom', hue: 200, sc: 2, hp: 2300, spd: 34, dmg: 20, r: 26, pats: ['ring:12', 'summon:slime:4'], cyc: 3.4 },
   { name: 'Beetle Brute', spr: 'beetle', hue: 0, sc: 2, hp: 3300, spd: 44, dmg: 24, r: 28, pats: ['charge', 'ring:12'], cyc: 3.2 },
   { name: 'Hornet Queen', spr: 'wasp', hue: 0, sc: 3, hp: 3900, spd: 70, dmg: 20, r: 26, pats: ['fan:5', 'summon:wasp:5', 'charge'], cyc: 2.8 },
@@ -1030,9 +1030,9 @@ const MINIS = [
   { name: 'Beetle Titan', spr: 'beetle', hue: 150, sc: 3, hp: 8600, spd: 46, dmg: 34, r: 42, pats: ['charge', 'ring:16', 'charge', 'fan:5'], cyc: 2.8 }
 ];
 const BOSSES = [
-  { id: 'treant', name: 'Elder Treant', spr: 'treant', hue: 0, sc: 1, hp: 5200, spd: 36, dmg: 26, r: 50, pats: ['roots', 'spiral', 'seeds', 'summon:mushroom:3', 'roots', 'ring:14', 'spiral'], cyc: 3.2, col: '#8ff07a', track: 'boss1',
+  { id: 'treant', name: 'Elder Treant', spr: 'treant', hue: 0, sc: 1, hp: 3800, spd: 34, dmg: 26, r: 50, pats: ['roots', 'spiral', 'seeds', 'summon:mushroom:3', 'roots', 'ring:14', 'spiral'], cyc: 3.2, col: '#8ff07a', track: 'boss1',
     moves: ['Root Eruption: thorny roots burst up under you after a short warning. Step out of the rings.', 'Spore Seeds: seed pods leave poison pools. Standing in one hurts.', 'Leaf Spiral: a rotating spiral of leaf shots. Weave between the arms.', 'Calls 3 Spore Caps to fight alongside it.', 'Shot ring: 14 bolts in every direction.', 'Overgrowth at half health: more roots and pools, a longer spiral, faster attacks.'] },
-  { id: 'dragon', name: 'Sunscale Dragon', spr: 'dragon', hue: 0, sc: 1, hp: 13000, spd: 50, dmg: 34, r: 54, pats: ['breath', 'meteors', 'dive', 'summon:wasp:5', 'breath', 'fan:7', 'meteors'], cyc: 2.6, col: '#ffb04a', track: 'boss2',
+  { id: 'dragon', name: 'Sunscale Dragon', spr: 'dragon', hue: 0, sc: 1, hp: 9200, spd: 40, dmg: 34, r: 54, pats: ['breath', 'meteors', 'dive', 'summon:wasp:5', 'breath', 'fan:7', 'meteors'], cyc: 2.6, col: '#ffb04a', track: 'boss2',
     moves: ['Fire Breath: the dragon aims, then sweeps a cone of flame. Run sideways out of the cone.', 'Meteor Shower: fireballs land around you after a warning.', 'Triple Dive: three fast dashes in a row, each with a short warning.', 'Calls 5 Needle Wasps.', 'Aimed fan: 7 bolts toward you.', 'Enraged at half health: longer breath, more meteors, faster attacks.'] }
 ];
 const MAXLV = 5;
@@ -1409,15 +1409,15 @@ function strike(x, y, L) {
 }
 function smash(x, y, L) {
   const r = L.r * areaMult(), dm = L.dmg * dmgMult();
-  R.fx.push({ k: 'ring', x, y, r, t: .34, m: .34, rgb: '255,179,107' }); R.fx.push({ k: 'ring', x, y, r: r * .6, t: .22, m: .22, rgb: '255,240,190' }); HC = '#ffc27a';
-  const cr = []; for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + rand(-.25, .25), l = r * rand(.6, 1.05), j = rand(-.35, .35); cr.push([Math.cos(a) * l * .5 + Math.cos(a + 1.57) * l * j * .3, Math.sin(a) * l * .5 + Math.sin(a + 1.57) * l * j * .3, Math.cos(a) * l, Math.sin(a) * l]); }
-  R.fx.push({ k: 'crack', x, y, cr, t: .8, m: .8 });
-  for (let i = 0; i < 12; i++) { const a = rand(0, TAU), v = rand(40, 150), t = rand(.35, .6); pfx({ x: x + Math.cos(a) * r * .3, y: y + Math.sin(a) * r * .3, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t, m: t, c: i % 3 ? '#cdb690' : '#8a6a4a', s: 5, sh: 'circ', fr: .9 }); }
-  Snd.fx('boom'); if (!reduceMotion) shake = Math.max(shake, 4);
-  forNear(x, y, r + 24, e => {
-    if (e.dead) return; const dx = e.x - x, dy = e.y - y, d = Math.hypot(dx, dy);
-    if (d <= r + e.r) hitEnemy(e, dm, dx / (d || 1) * 230, dy / (d || 1) * 230);
-  });
+  R.fx.push({ k: 'hammer', x, y, r, t: .3, m: .3, cb: () => {
+    HC = '#ffc27a';
+    R.fx.push({ k: 'ring', x, y, r, t: .38, m: .38, rgb: '255,179,107' }, { k: 'ring', x, y, r: r * .55, t: .24, m: .24, rgb: '255,245,200' });
+    pfx({ x, y, t: .16, m: .16, c: '#fff6d0', s: r * .3, sh: 'star' });
+    for (let i = 0; i < 16; i++) { const a = i * TAU / 16 + rand(-.15, .15), v = rand(110, 210), t = rand(.4, .65); pfx({ x: x + Math.cos(a) * 10, y: y + Math.sin(a) * 7, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .6, t, m: t, c: i % 2 ? '#d8c8a8' : '#b8a888', s: 11, sh: 'circ', fr: .9 }); }
+    for (let i = 0; i < 9; i++) { const a = rand(0, TAU), v = rand(30, 110), t = rand(.5, .8); pfx({ x, y, vx: Math.cos(a) * v, vy: -rand(150, 280), t, m: t, c: i % 2 ? '#8a8a92' : '#a8704a', s: 5, gr: 650, fr: .99 }); }
+    sparks(x, y, '#ffd36b', 10, 260); Snd.fx('boom'); if (!reduceMotion) shake = Math.max(shake, 6);
+    forNear(x, y, r + 24, e => { if (e.dead) return; const dx = e.x - x, dy = e.y - y, d = Math.hypot(dx, dy); if (d <= r + e.r) hitEnemy(e, dm, dx / (d || 1) * 230, dy / (d || 1) * 230); });
+  } });
 }
 /* Mouse aiming: the hero is always at the screen centre, so the cursor direction is the aim direction. */
 const mouse = { x: W / 2 + 1, y: H / 2, on: false };
@@ -2366,6 +2366,17 @@ function drawWorld() {
       ctx.strokeStyle = 'rgba(127,240,168,' + al + ')'; ctx.lineWidth = 3 + 3 * al; ctx.beginPath(); ctx.ellipse(x, y + 8, 12 + 26 * q, 6 + 13 * q, 0, 0, TAU); ctx.stroke();
       ctx.strokeStyle = 'rgba(255,255,255,' + al * .8 + ')'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(x, y + 8, 8 + 20 * q, 4 + 10 * q, 0, 0, TAU); ctx.stroke();
       for (let i = 0; i < 5; i++) { const px = x + (i - 2) * 11, py = y - 6 - q * (28 + i * 6); ctx.globalAlpha = al; ctx.fillStyle = OUTLINE; ctx.fillRect(px - 5, py - 2, 10, 4); ctx.fillRect(px - 2, py - 5, 4, 10); ctx.fillStyle = '#8bffb0'; ctx.fillRect(px - 4, py - 1, 8, 2); ctx.fillRect(px - 1, py - 4, 2, 8); ctx.globalAlpha = 1; }
+    } else if (f.k === 'hammer') {
+      const q = clamp(1 - f.t / f.m, 0, 1), fall = (1 - q) * (1 - q), hy = y - 170 * fall, rot = -.5 * (1 - q), sc = 1 + .5 * fall;
+      ctx.fillStyle = 'rgba(0,0,0,' + (.1 + .22 * q) + ')'; ctx.beginPath(); ctx.ellipse(x, y + 3, f.r * (.12 + .28 * q), f.r * (.07 + .16 * q), 0, 0, TAU); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,200,120,' + (.5 * (1 - q)) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y, f.r * (1 - q * .4), f.r * (1 - q * .4) * .6, 0, 0, TAU); ctx.stroke();
+      ctx.save(); ctx.translate(x, hy); ctx.rotate(rot); ctx.scale(sc, sc);
+      ctx.fillStyle = OUTLINE; ctx.fillRect(-6, -104, 12, 96); ctx.fillRect(-26, -34, 52, 34);
+      ctx.fillStyle = '#9a6a3a'; ctx.fillRect(-4, -102, 8, 94); ctx.fillStyle = '#c28a52'; ctx.fillRect(-4, -102, 3, 94);
+      ctx.fillStyle = '#8f9db6'; ctx.fillRect(-23, -31, 46, 28); ctx.fillStyle = '#c9d6ea'; ctx.fillRect(-23, -31, 46, 9); ctx.fillStyle = '#6a7894'; ctx.fillRect(-23, -8, 46, 5);
+      ctx.fillStyle = '#ffcf4a'; ctx.fillRect(-23, -22, 6, 14); ctx.fillRect(17, -22, 6, 14);
+      ctx.restore();
+      ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,' + (.5 * (1 - q)) + ')'; ctx.lineWidth = 3; for (const o of [-18, 0, 18]) { ctx.beginPath(); ctx.moveTo(x + o, hy - 30); ctx.lineTo(x + o, hy - 80 - 40 * fall); ctx.stroke(); } ctx.restore();
     } else if (f.k === 'pillar') {
       const al = clamp(f.t / f.m, 0, 1), w = 12 + 46 * al, g = ctx.createLinearGradient(0, y - 260, 0, y);
       g.addColorStop(0, 'rgba(255,230,150,0)'); g.addColorStop(1, 'rgba(255,245,200,' + (.85 * al) + ')'); ctx.fillStyle = g; ctx.fillRect(x - w, y - 260, w * 2, 260);
@@ -2743,6 +2754,9 @@ const sndLabel = () => { sndBtn.textContent = Snd.muted ? 'SOUND: OFF (M)' : 'SO
 sndBtn.addEventListener('click', () => { Snd.init(); Snd.toggleMute(); sndLabel(); sndBtn.blur(); });
 sndLabel();
 
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('selectstart', e => { if (!/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) e.preventDefault(); });
+document.addEventListener('mousedown', e => { if (e.button === 2) e.preventDefault(); });
 const KEYMAP = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd' };
 window.addEventListener('keydown', e => {
   Snd.init();
@@ -2753,6 +2767,7 @@ window.addEventListener('keydown', e => {
     return;
   }
   if (e.code === 'Escape' || e.code === 'KeyP') {
+    e.preventDefault(); if (e.repeat) return;
     if (G.state === 'codex') { closeCodex(); return; }
     if (G.state === 'play') pauseGame(); else if (G.state === 'pause') resumeGame(); else if (G.state === 'select' || G.state === 'shop' || G.state === 'stats') { Snd.fx('click'); goTitle(); }
     return;
